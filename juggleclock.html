@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juggle Clock Background</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        #clock {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        #clockCanvas {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div id="clock">
+        <canvas id="clockCanvas" width="600" height="600"></canvas>
+    </div>
+    <img id="clubImg" src="club.png" style="display:none;">
+
+    <script>
+        const canvas = document.getElementById('clockCanvas');
+        const ctx = canvas.getContext('2d');
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = canvas.width / 2 - 30;
+        const clubImg = document.getElementById('clubImg');
+
+        function drawClock() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw clock face background
+            const now = Date.now();
+            const hue = (now / 50) % 360; // Change every 50ms for smooth fade
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = `hsla(${hue}, 50%, 70%, 0.3)`;
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Draw hour marks
+            for (let i = 1; i <= 12; i++) {
+                const angle = (i * Math.PI) / 6 - Math.PI / 2;
+                const x1 = centerX + (radius - 15) * Math.cos(angle);
+                const y1 = centerY + (radius - 15) * Math.sin(angle);
+                const x2 = centerX + (radius - 10) * Math.cos(angle);
+                const y2 = centerY + (radius - 10) * Math.sin(angle);
+
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#fff';
+                ctx.stroke();
+            }
+
+            // Draw minute marks
+            for (let i = 0; i < 60; i++) {
+                if (i % 5 !== 0) {
+                    const angle = (i * Math.PI) / 30 - Math.PI / 2;
+                    const x1 = centerX + (radius - 15) * Math.cos(angle);
+                    const y1 = centerY + (radius - 15) * Math.sin(angle);
+                    const x2 = centerX + (radius - 12) * Math.cos(angle);
+                    const y2 = centerY + (radius - 12) * Math.sin(angle);
+
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = '#ccc';
+                    ctx.stroke();
+                }
+            }
+
+            // Numbers
+            for (let i = 1; i <= 12; i++) {
+                const angle = (i * Math.PI) / 6 - Math.PI / 2;
+                const x = centerX + (radius - 30) * Math.cos(angle);
+                const y = centerY + (radius - 30) * Math.sin(angle);
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.strokeText(i.toString(), x, y + 7);
+                ctx.fillText(i.toString(), x, y + 7);
+            }
+        }
+
+        function drawHand(type, value, maxValue) {
+            if (!clubImg.complete || clubImg.naturalHeight === 0) return;
+
+            const angle = (value * 2 * Math.PI) / maxValue + Math.PI;
+            let length;
+
+            switch (type) {
+                case 'hour':
+                    length = radius * 0.5;
+                    break;
+                case 'minute':
+                    length = radius * 0.7;
+                    break;
+                case 'second':
+                    length = radius * 0.8;
+                    break;
+            }
+
+            const scale = length / 876;
+            const w = 224 * scale;
+            const h = 876 * scale;
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(angle);
+            ctx.drawImage(clubImg, -w / 2, 0, w, h);
+            ctx.restore();
+        }
+
+        function updateClock() {
+            // Fixed to CET timezone
+            const cetOffsetHours = 1;
+            const now = new Date();
+            const localTimestamp = now.getTime();
+            const localOffsetMinutes = now.getTimezoneOffset();
+            const utcTimestamp = localTimestamp + (localOffsetMinutes * 60 * 1000);
+            const cetTimestamp = utcTimestamp + (cetOffsetHours * 60 * 60 * 1000);
+            const cetDate = new Date(cetTimestamp);
+            const hours = cetDate.getHours() % 12;
+            const minutes = cetDate.getMinutes();
+            const seconds = cetDate.getSeconds();
+
+            drawClock();
+
+            drawHand('hour', hours * 30 + minutes * 0.5, 360);
+            drawHand('minute', minutes, 60);
+            drawHand('second', seconds, 60);
+
+            // Center circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 10, 0, 2 * Math.PI);
+            ctx.fillStyle = '#fff';
+            ctx.fill();
+        }
+
+        // Initial draw
+        drawClock();
+
+        // Update every 100ms for smooth color fading
+        setInterval(updateClock, 100);
+    </script>
+</body>
+</html>
